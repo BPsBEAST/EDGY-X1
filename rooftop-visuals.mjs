@@ -56,34 +56,37 @@ export function viewWeapon(T,camera){
  const root=new T.Group();camera.add(root);
  const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d'),r=rng(47);
- g.fillStyle='#96532e';g.fillRect(0,0,256,512);
+ g.fillStyle='#a47648';g.fillRect(0,0,256,512);
  for(let i=0;i<190;i++){let x=r()*256;g.strokeStyle=i%3?'rgba(54,22,10,.18)':'rgba(255,188,112,.18)';g.lineWidth=.5+r()*2;g.beginPath();g.moveTo(x,0);for(let y=0;y<=512;y+=12)g.lineTo(x+Math.sin(y*.018+i)*4+Math.sin(y*.005+i)*7,y);g.stroke();}
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
- const wood=make(0xffffff,.55,.02,{map:tex}),steel=make(0x45484b,.40,.65),dark=make(0x171b21,.59,.35),edge=make(0x747778,.46,.58),glove=make(0x424a42,.94),sleeve=make(0x566879,.95);
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+ const noise=document.createElement('canvas');noise.width=noise.height=256;const ng=noise.getContext('2d'),im=ng.createImageData(256,256);for(let i=0;i<im.data.length;i+=4){const k=105+Math.floor(r()*45);im.data[i]=im.data[i+1]=im.data[i+2]=k;im.data[i+3]=255;}ng.putImageData(im,0,0);const finish=new T.CanvasTexture(noise);finish.colorSpace=T.NoColorSpace;finish.anisotropy=4;
+ const wood=make(0xffffff,.64,.0,{map:tex}),steel=make(0x353433,.67,.47,{roughnessMap:finish}),dark=make(0x202020,.75,.32,{roughnessMap:finish}),edge=make(0x696963,.58,.40),glove=make(0x25282a,.96),sleeve=make(0x8c7664,.92);
  function mesh(geo,mat,x,y,z,parent=root){let o=new T.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o;}
  const box=(x,y,z,w,h,d,m,p=root)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,p);
  const ell=(x,y,z,w,h,d,m,p=root)=>{let o=mesh(new T.SphereGeometry(1,20,12),m,x,y,z,p);o.scale.set(w,h,d);return o;};
  const tube=(x,y,z,r,len,m,p=root)=>{let o=mesh(new T.CylinderGeometry(r,r,len,20),m,x,y,z,p);o.rotation.x=Math.PI/2;return o;};
  // Extruded artistic silhouettes, with bevels for highlights and a recognizable curved magazine.
- function profile(points,width,mat,parent=root){let sh=new T.Shape();points.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));sh.closePath();let geo=new T.ExtrudeGeometry(sh,{depth:width,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,steps:1});geo.translate(0,0,-width/2);geo.rotateY(-Math.PI/2);return mesh(geo,mat,0,0,0,parent);}
+ function profile(points,width,mat,parent=root){let sh=new T.Shape();points.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));sh.closePath();let geo=new T.ExtrudeGeometry(sh,{depth:width,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,steps:1});geo.computeBoundingBox();const bounds=geo.boundingBox,uv=geo.attributes.uv,pos=geo.attributes.position;const dx=Math.max(.001,bounds.max.x-bounds.min.x),dy=Math.max(.001,bounds.max.y-bounds.min.y);for(let i=0;i<uv.count;i++){uv.setXY(i,(pos.getY(i)-bounds.min.y)/dy,(pos.getX(i)-bounds.min.x)/dx);}uv.needsUpdate=true;geo.translate(0,0,-width/2);geo.rotateY(-Math.PI/2);return mesh(geo,mat,0,0,0,parent);}
  // silhouette coordinates are stylized visual units, not real-world dimensions.
  profile([[-.24,-.042],[.045,-.042],[.075,-.014],[.06,.044],[-.24,.044]],.075,steel);
- ell(0,.041,-.10,.043,.033,.15,steel);
- profile([[.06,-.025],[.12,-.056],[.24,-.085],[.30,-.064],[.30,.025],[.12,.025],[.06,.016]],.059,wood);
- box(0,-.021,.30,.066,.094,.018,dark);
- profile([[-.43,-.044],[-.23,-.047],[-.23,.022],[-.42,.022]],.068,wood);
- profile([[-.43,.026],[-.25,.025],[-.25,.058],[-.43,.055]],.055,wood);
+ ell(0,.041,-.09,.044,.035,.16,steel);
+ for(const x of [-.043,.043]){let trim=box(x,.025,-.09,.006,.014,.235,dark);trim.rotation.x=.02;}
+ profile([[.06,-.025],[.12,-.044],[.235,-.083],[.32,-.091],[.325,.026],[.235,.020],[.12,.018],[.06,.016]],.059,wood);
+ box(0,-.031,.325,.064,.115,.014,dark);
+ profile([[-.44,-.032],[-.42,-.052],[-.27,-.054],[-.23,-.038],[-.23,.022],[-.42,.027]],.074,wood);
+ profile([[-.43,.026],[-.25,.025],[-.25,.058],[-.41,.061],[-.43,.052]],.063,wood);
  tube(0,.028,-.53,.014,.23,steel);tube(0,.028,-.65,.018,.04,dark);
  box(0,.063,-.56,.022,.052,.035,steel);box(-.016,.087,-.56,.008,.027,.028,dark);box(.016,.087,-.56,.008,.027,.028,dark);
  box(0,.073,-.25,.036,.018,.052,steel);
  profile([[.015,-.04],[.053,-.053],[.092,-.155],[.035,-.173],[-.003,-.077]],.043,wood);
  const mag=new T.Group();root.add(mag);mag.position.set(0,-.06,-.12);
  profile([[-.047,.015],[.047,.015],[.049,-.046],[.033,-.105],[-.005,-.169],[-.062,-.224],[-.133,-.182],[-.087,-.125],[-.052,-.063]],.055,dark,mag);
- for(const x of [-.031,.031])for(let i=0;i<3;i++){let o=box(x,-.067-i*.040,-.009-i*.019,.004,.014,.067,steel,mag);o.rotation.x=-i*.16;}
+ for(const x of [-.031,.031])for(let i=0;i<4;i++){const o=box(x,-.087-i*.022,-.025-i*.014,.003,.008,.060,steel,mag);o.rotation.x=-i*.13;}
  for(const x of [-.042,.042]){box(x,.003,-.075,.004,.028,.14,dark);for(let i=0;i<3;i++)ell(x,.013,-.18+i*.105,.005,.006,.006,edge);}
  ell(-.045,-.10,.04,.047,.052,.064,glove);ell(-.05,-.067,-.33,.047,.045,.086,glove);
  for(let i=0;i<4;i++)ell(-.026,-.074,-.39+i*.026,.024,.021,.014,glove);
- let a=ell(-.103,-.135,.19,.061,.064,.18,sleeve);a.rotation.y=-.23;let b=ell(-.128,-.106,-.16,.057,.061,.22,sleeve);b.rotation.y=.35;
+ let a=ell(-.103,-.135,.19,.061,.064,.18,sleeve);a.rotation.y=-.23;let b=ell(-.115,-.145,-.12,.057,.061,.24,sleeve);b.rotation.y=.35;
+ const cuff=ell(-.083,-.113,-.24,.058,.048,.045,glove);cuff.rotation.y=.3;
  const flash=new T.Group();flash.position.set(0,.028,-.68);root.add(flash);
  const fm=new T.MeshBasicMaterial({color:0xffbd66,transparent:true,opacity:.85,depthWrite:false});
  const core=mesh(new T.SphereGeometry(.027,10,8),new T.MeshBasicMaterial({color:0xffffde}),0,0,0,flash);core.scale.z=1.8;
