@@ -1,5 +1,5 @@
 'use strict';
-import {PROFILES,surfaces,sky,batchBoxes,soldier,viewWeapon} from './rooftop-visuals.mjs?v=0.4.0';
+import {PROFILES,surfaces,sky,batchBoxes,soldier,viewWeapon} from './rooftop-visuals.mjs?v=0.4.1';
 const $=id=>document.getElementById(id);
 let T,renderer,scene,camera,enemyModel,gun,muzzle,mini=$('mini').getContext('2d'),snap,token='',room='',active=false,busy=false,session=0,keys={},fire=false,yaw=0,pitch=0,oldState='',oldShot=0,oldHit=0,oldHP=100,kick=0,hit=0,damage=0,viewPos,enemyPos,ac,shotTime=0,previousFrame=0;
 let offline=false, fps=0, frameCount=0, fpsSince=0, walkPhase=0, prevEnemy=null;
@@ -67,14 +67,14 @@ function build(map){
  // Original high-detail meshes and static instancing.
  batchBoxes(T,scene);enemyModel=soldier(T,scene,mats);({gun,muzzle}=viewWeapon(T,camera));
  // Separate viewmodel layer: world geometry cannot obscure the weapon, and its own depth remains correct.
- const weaponKey=new T.DirectionalLight(0xffead5,2.5);weaponKey.position.set(-1,2,-1);weaponKey.layers.set(1);camera.add(weaponKey);const weaponFill=new T.HemisphereLight(0xc6deff,0x655346,2.1);weaponFill.layers.set(1);scene.add(weaponFill);
+ const weaponKey=new T.DirectionalLight(0xffead5,2.2);weaponKey.position.set(-1,2,-1);weaponKey.layers.set(1);camera.add(weaponKey);const weaponFill=new T.HemisphereLight(0xc6deff,0x655346,2.1);weaponFill.layers.set(1);scene.add(weaponFill);
 }
 function resize(){if(!renderer)return;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}window.addEventListener('resize',resize);
 function frame(t){requestAnimationFrame(frame);let dt=Math.min(.05,(t-(previousFrame||t))/1000);previousFrame=t;if(!active||!snap||!renderer)return;const p=snap.players.find(v=>v.id===token),e=snap.players.find(v=>v.id!==token);if(!p)return;if(offline)practiceTick(p,dt);
  let blend=1-Math.exp(-dt*23);viewPos.lerp(new T.Vector3(p.x,EYE,p.y),blend);camera.position.copy(viewPos);camera.lookAt(viewPos.x+Math.cos(yaw),viewPos.y+Math.tan(pitch),viewPos.z+Math.sin(yaw));
  if(e&&e.hp>0){if(!enemyPos)enemyPos=new T.Vector3(e.x,0,e.y);enemyPos.lerp(new T.Vector3(e.x,0,e.y),blend);enemyModel.position.copy(enemyPos);enemyModel.rotation.y=-e.a;enemyModel.visible=true;const movingEnemy=prevEnemy&&Math.hypot(enemyPos.x-prevEnemy.x,enemyPos.z-prevEnemy.z)>dt*.12;walkPhase+=dt*10;enemyModel.userData.legs.forEach((leg,i)=>{leg.rotation.z=T.MathUtils.lerp(leg.rotation.z,movingEnemy?Math.sin(walkPhase+i*Math.PI)*.38:0,Math.min(1,dt*12));});if(!prevEnemy)prevEnemy=enemyPos.clone();else prevEnemy.copy(enemyPos);}else{enemyModel.visible=false;prevEnemy=null;}
  let moving=keys.w||keys.a||keys.s||keys.d, bob=moving&&locked()?Math.sin(t*.012)*.008:0;
- gun.position.set(.22+bob,-.22+Math.abs(bob)*.5-kick*.012,-.36+kick*.035);gun.rotation.set(kick*.09,0,0);if(p.reload){let progress=clamp((p.reload-snap.serverTime)/1800,0,1);gun.rotation.z=Math.sin(progress*Math.PI)*.9;gun.position.y-=Math.sin(progress*Math.PI)*.10;}else gun.rotation.z=0;
+ gun.position.set(.26+bob,-.22+Math.abs(bob)*.5-kick*.012,-.39+kick*.035);gun.rotation.set(.015+kick*.09,.24,-.035);if(p.reload){let progress=clamp((p.reload-snap.serverTime)/1800,0,1);gun.rotation.z=Math.sin(progress*Math.PI)*.9;gun.position.y-=Math.sin(progress*Math.PI)*.10;}else gun.rotation.z=-.035;
  const mag=gun.userData.mag;const reloadArc=p.reload?Math.sin(clamp((p.reload-snap.serverTime)/1800,0,1)*Math.PI):0;mag.position.y=-.06-reloadArc*.13;mag.rotation.x=-reloadArc*.4;
  muzzle.visible=t-shotTime<65&&oldShot>0;kick*=Math.exp(-dt*13);hit*=Math.exp(-dt*7);damage*=Math.exp(-dt*4);$('hit').style.opacity=hit;$('damage').style.opacity=damage*.55;
  camera.layers.set(0);renderer.autoClear=true;renderer.render(scene,camera);renderer.autoClear=false;renderer.clearDepth();camera.layers.set(1);const background=scene.background;scene.background=null;renderer.render(scene,camera);scene.background=background;camera.layers.set(0);renderer.autoClear=true;hud(p,e);frameCount++;if(t-fpsSince>=500){fps=Math.round(frameCount*1000/(t-fpsSince));frameCount=0;fpsSince=t;$('fps').textContent=fps+' FPS · '+quality.toUpperCase();}
