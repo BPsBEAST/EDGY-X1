@@ -56,11 +56,11 @@ export function viewWeapon(T,camera){
  const root=new T.Group();camera.add(root);
  const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d'),r=rng(47);
- g.fillStyle='#a47648';g.fillRect(0,0,256,512);
+ g.fillStyle='#a66b36';g.fillRect(0,0,256,512);
  for(let i=0;i<190;i++){let x=r()*256;g.strokeStyle=i%3?'rgba(54,22,10,.18)':'rgba(255,188,112,.18)';g.lineWidth=.5+r()*2;g.beginPath();g.moveTo(x,0);for(let y=0;y<=512;y+=12)g.lineTo(x+Math.sin(y*.018+i)*4+Math.sin(y*.005+i)*7,y);g.stroke();}
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
  const noise=document.createElement('canvas');noise.width=noise.height=256;const ng=noise.getContext('2d'),im=ng.createImageData(256,256);for(let i=0;i<im.data.length;i+=4){const k=105+Math.floor(r()*45);im.data[i]=im.data[i+1]=im.data[i+2]=k;im.data[i+3]=255;}ng.putImageData(im,0,0);const finish=new T.CanvasTexture(noise);finish.colorSpace=T.NoColorSpace;finish.anisotropy=4;
- const wood=make(0xffffff,.64,.0,{map:tex}),steel=make(0x353433,.67,.47,{roughnessMap:finish}),dark=make(0x202020,.75,.32,{roughnessMap:finish}),edge=make(0x696963,.58,.40),glove=make(0x25282a,.96),sleeve=make(0x8c7664,.92);
+ const wood=make(0xffffff,.70,0,{map:tex}),steel=make(0x393735,.83,.30,{roughnessMap:finish}),dark=make(0x242322,.86,.22,{roughnessMap:finish}),edge=make(0x66635e,.78,.28),glove=make(0x282728,.98),skin=make(0xb98664,.93),stitch=make(0x5b5751,.98);
  function mesh(geo,mat,x,y,z,parent=root){let o=new T.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o;}
  const box=(x,y,z,w,h,d,m,p=root)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,p);
  const ell=(x,y,z,w,h,d,m,p=root)=>{let o=mesh(new T.SphereGeometry(1,20,12),m,x,y,z,p);o.scale.set(w,h,d);return o;};
@@ -69,7 +69,8 @@ export function viewWeapon(T,camera){
  function profile(points,width,mat,parent=root){let sh=new T.Shape();points.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));sh.closePath();let geo=new T.ExtrudeGeometry(sh,{depth:width,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,steps:1});geo.computeBoundingBox();const bounds=geo.boundingBox,uv=geo.attributes.uv,pos=geo.attributes.position;const dx=Math.max(.001,bounds.max.x-bounds.min.x),dy=Math.max(.001,bounds.max.y-bounds.min.y);for(let i=0;i<uv.count;i++){uv.setXY(i,(pos.getY(i)-bounds.min.y)/dy,(pos.getX(i)-bounds.min.x)/dx);}uv.needsUpdate=true;geo.translate(0,0,-width/2);geo.rotateY(-Math.PI/2);return mesh(geo,mat,0,0,0,parent);}
  // silhouette coordinates are stylized visual units, not real-world dimensions.
  profile([[-.24,-.042],[.045,-.042],[.075,-.014],[.06,.044],[-.24,.044]],.075,steel);
- ell(0,.041,-.09,.044,.035,.16,steel);
+ // Broad rounded cosmetic top, rather than a shiny elongated oval.
+ profile([[-.235,.035],[-.225,.059],[-.19,.073],[-.03,.073],[.035,.059],[.06,.04]],.075,steel);
  for(const x of [-.043,.043]){let trim=box(x,.025,-.09,.006,.014,.235,dark);trim.rotation.x=.02;}
  profile([[.06,-.025],[.12,-.044],[.235,-.083],[.32,-.091],[.325,.026],[.235,.020],[.12,.018],[.06,.016]],.059,wood);
  box(0,-.031,.325,.064,.115,.014,dark);
@@ -81,12 +82,27 @@ export function viewWeapon(T,camera){
  profile([[.015,-.04],[.053,-.053],[.092,-.155],[.035,-.173],[-.003,-.077]],.043,wood);
  const mag=new T.Group();root.add(mag);mag.position.set(0,-.06,-.12);
  profile([[-.047,.015],[.047,.015],[.049,-.046],[.033,-.105],[-.005,-.169],[-.062,-.224],[-.133,-.182],[-.087,-.125],[-.052,-.063]],.055,dark,mag);
- for(const x of [-.031,.031])for(let i=0;i<4;i++){const o=box(x,-.087-i*.022,-.025-i*.014,.003,.008,.060,steel,mag);o.rotation.x=-i*.13;}
+ for(const x of [-.031,.031])for(let i=0;i<3;i++){let points=[[-.03+i*.020,-.016],[-.028+i*.018,-.073],[-.046+i*.018,-.125],[-.084+i*.018,-.171]];const curve=new T.CatmullRomCurve3(points.map(([z,y])=>new T.Vector3(x,y,z)));mesh(new T.TubeGeometry(curve,14,.0025,5,false),edge,0,0,0,mag);}
  for(const x of [-.042,.042]){box(x,.003,-.075,.004,.028,.14,dark);for(let i=0;i<3;i++)ell(x,.013,-.18+i*.105,.005,.006,.006,edge);}
- ell(-.045,-.10,.04,.047,.052,.064,glove);ell(-.05,-.067,-.33,.047,.045,.086,glove);
- for(let i=0;i<4;i++)ell(-.026,-.074,-.39+i*.026,.024,.021,.014,glove);
- let a=ell(-.103,-.135,.19,.061,.064,.18,sleeve);a.rotation.y=-.23;let b=ell(-.115,-.145,-.12,.057,.061,.24,sleeve);b.rotation.y=.35;
- const cuff=ell(-.083,-.113,-.24,.058,.048,.045,glove);cuff.rotation.y=.3;
+ // Two independently grouped cosmetic hands with visible fingers and forearms.
+ function softLink(a,b,ra,rb,m,p=root){const A=new T.Vector3(...a),B=new T.Vector3(...b),D=B.clone().sub(A),C=A.clone().add(B).multiplyScalar(.5);const o=mesh(new T.CylinderGeometry(rb,ra,D.length(),16,1),m,C.x,C.y,C.z,p);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),D.normalize());return o;}
+ function finger(points,rad,p){for(let k=0;k<points.length-1;k++){softLink(points[k],points[k+1],rad*(1-k*.10),rad*(.9-k*.10),k===0?glove:skin,p);const q=points[k+1];ell(q[0],q[1],q[2],rad*(.9-k*.1),rad*(.9-k*.1),rad*(.9-k*.1),skin,p);}}
+ const right=new T.Group();root.add(right);right.position.set(.033,-.126,.04);
+ let palm=ell(.012,-.014,.016,.046,.057,.033,glove,right);palm.rotation.x=.22;
+ ell(.015,-.052,.049,.043,.027,.039,glove,right);
+ softLink([.018,-.067,.056],[.16,-.30,.24],.042,.061,skin,right);
+ for(let k=0;k<3;k++){const y=-.012-k*.025;finger([[.025,y,-.008],[.013,y,-.036],[-.022,y,-.041],[-.034,y,-.019]],.0105,right);}
+ finger([[.029,.025,-.002],[.015,.043,-.043],[-.010,.041,-.052]],.010,right);
+ finger([[-.016,.016,.034],[-.046,.011,.014],[-.042,-.005,-.009]],.013,right);
+ for(let k=0;k<3;k++)ell(.043,-.015-k*.019,.015,.005,.009,.018,stitch,right);
+ const left=new T.Group();root.add(left);left.position.set(-.046,-.057,-.335);
+ let lp=ell(-.018,-.022,.025,.042,.044,.063,glove,left);lp.rotation.z=.30;
+ softLink([-.023,-.053,.052],[-.16,-.29,.29],.042,.061,skin,left);
+ ell(-.027,-.048,.052,.045,.032,.045,glove,left);
+ for(let k=0;k<4;k++){const z=-.033+k*.022;finger([[-.026,-.013,z],[-.011,-.038,z],[.021,-.030,z],[.031,-.010,z]],.010,left);}
+ finger([[-.036,.008,-.019],[-.027,.036,-.018],[-.006,.050,-.010]],.013,left);
+ for(let k=0;k<3;k++)ell(-.051,-.017,.01+k*.017,.005,.018,.006,stitch,left);
+ root.userData.rightHand=right;root.userData.leftHand=left;
  const flash=new T.Group();flash.position.set(0,.028,-.68);root.add(flash);
  const fm=new T.MeshBasicMaterial({color:0xffbd66,transparent:true,opacity:.85,depthWrite:false});
  const core=mesh(new T.SphereGeometry(.027,10,8),new T.MeshBasicMaterial({color:0xffffde}),0,0,0,flash);core.scale.z=1.8;
