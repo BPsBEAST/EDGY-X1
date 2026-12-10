@@ -51,29 +51,42 @@ export function soldier(T,scene,mats){
  box(.27,.75,0,.38,.085,.075,steel);box(.47,.775,0,.13,.05,.055,rubber);box(.55,.775,0,.16,.022,.022,steel);box(.23,.66,0,.095,.12,.045,rubber);box(.08,.75,0,.11,.07,.055,rubber);
  root.userData.legs=legs;root.visible=false;return root;
 }
+// Artist-created AK-47-inspired cosmetic mesh, solely for the virtual FPS.
 export function viewWeapon(T,camera){
  const root=new T.Group();camera.add(root);
- const make=(color,roughness,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,depthTest:false,depthWrite:false});
- const steel=make(0x42494d,.43,.65),poly=make(0x20272c,.76,.1),dark=make(0x11171b,.66,.28),glove=make(0x47483e,.98),sleeve=make(0x3a4143,.98);
- function mesh(g,m,x,y,z,parent=root){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.renderOrder=10;parent.add(o);return o;}
+ const make=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
+ const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d'),r=rng(47);
+ g.fillStyle='#96532e';g.fillRect(0,0,256,512);
+ for(let i=0;i<190;i++){let x=r()*256;g.strokeStyle=i%3?'rgba(54,22,10,.18)':'rgba(255,188,112,.18)';g.lineWidth=.5+r()*2;g.beginPath();g.moveTo(x,0);for(let y=0;y<=512;y+=12)g.lineTo(x+Math.sin(y*.018+i)*4+Math.sin(y*.005+i)*7,y);g.stroke();}
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const wood=make(0xffffff,.55,.02,{map:tex}),steel=make(0x45484b,.40,.65),dark=make(0x171b21,.59,.35),edge=make(0x747778,.46,.58),glove=make(0x424a42,.94),sleeve=make(0x566879,.95);
+ function mesh(geo,mat,x,y,z,parent=root){let o=new T.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o;}
  const box=(x,y,z,w,h,d,m,p=root)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,p);
- const tube=(x,y,z,r,len,m,p=root)=>{const o=mesh(new T.CylinderGeometry(r,r,len,18),m,x,y,z,p);o.rotation.x=Math.PI/2;return o;};
- const ell=(x,y,z,w,h,d,m,p=root)=>{let o=mesh(new T.SphereGeometry(1,16,12),m,x,y,z,p);o.scale.set(w,h,d);return o;};
- // Layered fictional game weapon silhouette, grip and gloved arms.
- box(0,0,-.10,.089,.092,.29,steel);box(0,.049,-.10,.095,.016,.28,poly);box(0,-.045,-.06,.082,.022,.18,dark);
- box(0,.006,-.30,.079,.086,.20,poly);tube(0,.03,-.44,.015,.19,steel);tube(0,.03,-.54,.022,.048,dark);
- box(0,0,.10,.06,.062,.17,poly);box(0,-.008,.19,.08,.105,.025,dark);
- for(let i=0;i<10;i++){let z=-.205-i*.018;box(0,.053,z,.081,.013,.008,steel);for(const x of [-.041,.041])box(x,.006,z,.005,.033,.009,dark);}
- box(0,.08,-.095,.046,.039,.055,poly);box(0,.077,-.37,.024,.038,.025,steel);box(0,.095,-.37,.009,.014,.009,dark);
- let grip=box(0,-.091,.015,.052,.12,.058,poly);grip.rotation.x=.25;
- let mag=new T.Group();root.add(mag);mag.position.set(0,-.06,-.12);box(0,-.055,0,.057,.12,.089,poly,mag).rotation.x=.15;box(0,-.117,.009,.063,.018,.09,steel,mag);
- for(const x of [-.046,.046]){box(x,.006,-.05,.006,.026,.072,dark);for(let k=0;k<3;k++)ell(x,.022,-.14+k*.046,.004,.006,.006,steel);}
- ell(-.053,-.094,.04,.05,.052,.077,glove);ell(-.059,-.06,-.255,.047,.045,.083,glove);
- for(let i=0;i<4;i++){ell(-.028,-.084,-.293+i*.023,.025,.023,.013,glove);}
- let a=ell(-.102,-.135,.17,.061,.064,.18,sleeve);a.rotation.y=-.23;let b=ell(-.12,-.107,-.10,.06,.064,.18,sleeve);b.rotation.y=.35;
- const flash=new T.Group();flash.position.set(0,.03,-.58);root.add(flash);
- const fm=new T.MeshBasicMaterial({color:0xffcb80,transparent:true,opacity:.9,depthTest:false,depthWrite:false});
- const core=mesh(new T.SphereGeometry(.027,10,8),new T.MeshBasicMaterial({color:0xffffde,depthTest:false,depthWrite:false}),0,0,0,flash);core.scale.z=1.8;
- for(let i=0;i<4;i++){let o=mesh(new T.ConeGeometry(.035,.12,4),fm,0,0,-.04,flash);o.rotation.x=-Math.PI/2;o.rotation.z=i*Math.PI/4;}
- flash.traverse(o=>{if(o.isMesh)o.renderOrder=11;});flash.visible=false;root.userData.mag=mag;return {gun:root,muzzle:flash};
+ const ell=(x,y,z,w,h,d,m,p=root)=>{let o=mesh(new T.SphereGeometry(1,20,12),m,x,y,z,p);o.scale.set(w,h,d);return o;};
+ const tube=(x,y,z,r,len,m,p=root)=>{let o=mesh(new T.CylinderGeometry(r,r,len,20),m,x,y,z,p);o.rotation.x=Math.PI/2;return o;};
+ // Extruded artistic silhouettes, with bevels for highlights and a recognizable curved magazine.
+ function profile(points,width,mat,parent=root){let sh=new T.Shape();points.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));sh.closePath();let geo=new T.ExtrudeGeometry(sh,{depth:width,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,steps:1});geo.translate(0,0,-width/2);geo.rotateY(-Math.PI/2);return mesh(geo,mat,0,0,0,parent);}
+ // silhouette coordinates are stylized visual units, not real-world dimensions.
+ profile([[-.24,-.042],[.045,-.042],[.075,-.014],[.06,.044],[-.24,.044]],.075,steel);
+ ell(0,.041,-.10,.043,.033,.15,steel);
+ profile([[.06,-.025],[.12,-.056],[.24,-.085],[.30,-.064],[.30,.025],[.12,.025],[.06,.016]],.059,wood);
+ box(0,-.021,.30,.066,.094,.018,dark);
+ profile([[-.43,-.044],[-.23,-.047],[-.23,.022],[-.42,.022]],.068,wood);
+ profile([[-.43,.026],[-.25,.025],[-.25,.058],[-.43,.055]],.055,wood);
+ tube(0,.028,-.53,.014,.23,steel);tube(0,.028,-.65,.018,.04,dark);
+ box(0,.063,-.56,.022,.052,.035,steel);box(-.016,.087,-.56,.008,.027,.028,dark);box(.016,.087,-.56,.008,.027,.028,dark);
+ box(0,.073,-.25,.036,.018,.052,steel);
+ profile([[.015,-.04],[.053,-.053],[.092,-.155],[.035,-.173],[-.003,-.077]],.043,wood);
+ const mag=new T.Group();root.add(mag);mag.position.set(0,-.06,-.12);
+ profile([[-.047,.015],[.047,.015],[.049,-.046],[.033,-.105],[-.005,-.169],[-.062,-.224],[-.133,-.182],[-.087,-.125],[-.052,-.063]],.055,dark,mag);
+ for(const x of [-.031,.031])for(let i=0;i<3;i++){let o=box(x,-.067-i*.040,-.009-i*.019,.004,.014,.067,steel,mag);o.rotation.x=-i*.16;}
+ for(const x of [-.042,.042]){box(x,.003,-.075,.004,.028,.14,dark);for(let i=0;i<3;i++)ell(x,.013,-.18+i*.105,.005,.006,.006,edge);}
+ ell(-.045,-.10,.04,.047,.052,.064,glove);ell(-.05,-.067,-.33,.047,.045,.086,glove);
+ for(let i=0;i<4;i++)ell(-.026,-.074,-.39+i*.026,.024,.021,.014,glove);
+ let a=ell(-.103,-.135,.19,.061,.064,.18,sleeve);a.rotation.y=-.23;let b=ell(-.128,-.106,-.16,.057,.061,.22,sleeve);b.rotation.y=.35;
+ const flash=new T.Group();flash.position.set(0,.028,-.68);root.add(flash);
+ const fm=new T.MeshBasicMaterial({color:0xffbd66,transparent:true,opacity:.85,depthWrite:false});
+ const core=mesh(new T.SphereGeometry(.027,10,8),new T.MeshBasicMaterial({color:0xffffde}),0,0,0,flash);core.scale.z=1.8;
+ for(let i=0;i<3;i++){let o=mesh(new T.ConeGeometry(.035,.12,4),fm,0,0,-.045,flash);o.rotation.x=-Math.PI/2;o.rotation.z=i*Math.PI/3;}
+ flash.visible=false;root.userData.mag=mag;root.traverse(o=>o.layers.set(1));return {gun:root,muzzle:flash};
 }
