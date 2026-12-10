@@ -1,4 +1,4 @@
-# EDGY X1 / Rooftop — Alpha 0.3.0
+# EDGY X1 / Rooftop — Alpha 0.4.0
 
 Browser FPS 1v1, no accounts. Rooftop is the only map during development. Three.js 0.160.0 (CDN), Node HTTP authoritative simulation, no database.
 
@@ -10,5 +10,5 @@ WASD, mouse aim, left click, R reload, Shift slow walk, Escape release pointer. 
 
 `npm test` checks map symmetry, connected walkable area, spawn positions, basic sight lines, lobby, warmup, movement, token isolation, and static serving. Browser graphics and remote multiplayer still require manual testing.
 
-## HD visuals
-Original procedural 512px surface textures and bump maps, anisotropic filtering, procedural sky/environment lighting, more detailed character and first-person weapon meshes, animated legs and magazine, static instancing, and graphics profiles (Performance / Balanced / HD / Ultra HD). Select a profile in the lobby; it applies upon entering the map. FPS is displayed during play. Browser visual quality and frame rates depend on the GPU and still require hands-on verification.
+## Stylized Rooftop / AK-47 (0.4.0)
+Lightweight toon materials with an illustrated dusk sky, simplified skyline, no dynamic point lights, and instanced static objects. An original AK-47-inspired cosmetic model has a wood-grain finish, curved magazine, beveled shapes, and an independent camera render layer. The weapon's mesh detail remains the same across graphics profiles; overall render resolution still varies. Existing combat, collision layout, rooms and network protocol are unchanged. Browser visual verification and FPS benchmarks remain pending.
