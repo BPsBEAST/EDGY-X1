@@ -23,12 +23,13 @@ window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);window.addEv
 document.addEventListener('mousemove',e=>{if(active&&locked()){yaw+=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.05,1.05);}});
 document.addEventListener('mousedown',e=>{if(e.button===0&&locked())fire=true;});document.addEventListener('mouseup',()=>fire=false);
 async function poll(s){if(!active||s!==session)return;let begin=performance.now();try{let d=await api('input',{room,token,input:{w:keys.w,s:keys.s,a:keys.a,d:keys.d,shift:keys.shift,reload:keys.r,fire,angle:yaw,pitch}});if(!active||s!==session)return;let p=d.players.find(p=>p.id===token);if(!p)throw Error('Sessão terminada.');if(d.state==='countdown'&&oldState!==d.state||d.state==='waiting'&&oldState!=='waiting'){yaw=p.a;pitch=0;viewPos.set(p.x,EYE,p.y);enemyPos=null;oldShot=oldHit=0;oldHP=100;}
+if(d.state==='finished'&&oldState!=='finished')document.exitPointerLock?.();
 if(p.lastShot>oldShot){oldShot=p.lastShot;kick=1;shotTime=performance.now();pitch=clamp(pitch+.010,-1.05,1.05);sound();}
 if(p.lastHit>oldHit){oldHit=p.lastHit;hit=1;}if(p.hp<oldHP)damage=1;oldHP=p.hp;oldState=d.state;snap=d;}catch(e){if(s===session)stop(e.message);return;}setTimeout(()=>poll(s),Math.max(0,50-(performance.now()-begin)));}
 function build(map){
  if(renderer){scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){m.map?.dispose();m.dispose();}}});renderer.dispose();renderer.domElement.remove();}
  scene=new T.Scene();scene.background=new T.Color(0x26374d);scene.fog=new T.FogExp2(0x26374d,.016);
- camera=new T.PerspectiveCamera(76,innerWidth/innerHeight,.025,180);scene.add(camera);
+ camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.025,180);scene.add(camera);
  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;$('scene').append(renderer.domElement);
  renderer.domElement.addEventListener('click',()=>{if(!locked()&&active)lock();});
  const mat=(color,rough=.8,metal=.08)=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
