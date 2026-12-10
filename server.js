@@ -34,7 +34,7 @@ for(const p of r.players){simulate(r,p,t,dt,r.players.find(v=>v!==p));if(r.state
 setInterval(tick,33).unref();
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'});res.end(JSON.stringify(data));}
 async function body(req){let raw='';for await(const c of req){raw+=c;if(raw.length>16000)throw Error('Pedido demasiado grande');}return JSON.parse(raw||'{}');}
-const staticFiles={'/':'index.html','/index.html':'index.html','/game.js':'game.js','/style.css':'style.css'};
+const staticFiles={'/':'index.html','/index.html':'index.html','/game.js':'game.js','/rooftop-visuals.mjs':'rooftop-visuals.mjs','/style.css':'style.css'};
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost');if(req.method==='OPTIONS')return json(res,204,{});
 if(u.pathname==='/api/rooms'&&req.method==='GET')return json(res,200,[...rooms.values()].filter(r=>!r.private&&r.players.length===1).map(r=>({id:r.id,host:r.players[0].name,count:1,map:'Rooftop'})));
 if(u.pathname.startsWith('/api/')&&req.method==='POST'){let b=await body(req),r=rooms.get(String(b.room||'').toUpperCase());
@@ -44,7 +44,7 @@ let p=r?.players.find(p=>p.id===b.token);if(!p)return json(res,404,{error:'SessÃ
 if(u.pathname==='/api/leave'){r.players=r.players.filter(v=>v!==p);if(!r.players.length)rooms.delete(r.id);else waiting(r);return json(res,200,{});}
 if(u.pathname==='/api/rematch'){if(r.state==='finished'){p.ready=true;if(r.players.length===2&&r.players.every(v=>v.ready)){r.players.forEach(v=>{v.ready=false;v.score=0;});r.round=0;reset(r);}}return json(res,200,snapshot(r,p));}
 if(u.pathname==='/api/input'){if(r.state==='live'||r.state==='waiting'){let q=b.input||{};if(Number.isFinite(q.angle))p.a=Math.atan2(Math.sin(q.angle),Math.cos(q.angle));if(Number.isFinite(q.pitch))p.pitch=clamp(q.pitch,-1.05,1.05);p.input=q;p.inputAt=now();}return json(res,200,snapshot(r,p));}}
-if(req.method==='GET'&&staticFiles[u.pathname]){const file=staticFiles[u.pathname];res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,file)));}
+if(req.method==='GET'&&staticFiles[u.pathname]){const file=staticFiles[u.pathname];res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':(file.endsWith('.js')||file.endsWith('.mjs'))?'text/javascript; charset=utf-8':'text/css; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,file)));}
 return json(res,404,{error:'Not found'});}catch(e){if(!res.headersSent)json(res,400,{error:'Pedido invÃ¡lido.'});else res.end();}});
 if(require.main===module)server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('EDGY X1 Rooftop online'));
 module.exports={server,MAP,rooms,free,clearShot};
