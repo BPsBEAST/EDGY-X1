@@ -1,31 +1,24 @@
 // Rooftop visual assets. Original procedural materials, geometry and textures.
-export const PROFILES={low:{ratio:.85,shadow:0,city:24,lights:2},medium:{ratio:1.25,shadow:1024,city:38,lights:4},high:{ratio:2,shadow:2048,city:58,lights:8},ultra:{ratio:2.5,shadow:4096,city:78,lights:8}};
+export const PROFILES={low:{ratio:.85,shadow:0,city:20,lights:0},medium:{ratio:1.25,shadow:1024,city:28,lights:0},high:{ratio:1.65,shadow:1536,city:40,lights:0},ultra:{ratio:2,shadow:2048,city:52,lights:0}};
 export function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 export function surfaces(T,renderer,profile){
- const random=rng(1827), size=512, maxAniso=Math.min(renderer.capabilities.getMaxAnisotropy(),profile.shadow>=2048?12:4);
- const canvas=(w=size,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
- const texture=(c,color=true,rx=1,ry=1)=>{const t=new T.CanvasTexture(c);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=maxAniso;return t;};
- function grain(base,amount,kind){const c=canvas(),g=c.getContext('2d'),im=g.createImageData(size,size);for(let y=0;y<size;y++)for(let x=0;x<size;x++){let i=(x+y*size)*4,n=(random()-.5)*amount+Math.sin(x*.073+y*.061)*5+Math.sin(y*.025-x*.04)*4;for(let j=0;j<3;j++)im.data[i+j]=base[j]+n;im.data[i+3]=255;}g.putImageData(im,0,0);
- if(kind==='concrete'||kind==='floor'){for(let i=0;i<180;i++){let x=random()*size,y=random()*size,r=2+random()*28;let grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'rgba(24,25,26,.12)');grad.addColorStop(1,'rgba(24,25,26,0)');g.fillStyle=grad;g.fillRect(x-r,y-r,2*r,2*r);}for(let i=0;i<25;i++){let x=random()*size,y=random()*size;g.strokeStyle='rgba(25,27,30,.20)';g.lineWidth=.5+random();g.beginPath();g.moveTo(x,y);for(let k=0;k<4;k++){x+=random()*12-6;y+=random()*10;g.lineTo(x,y);}g.stroke();}}
- if(kind==='floor'){g.strokeStyle='#454b50';g.lineWidth=2;g.strokeRect(0,0,size,size);g.strokeStyle='rgba(180,185,185,.24)';g.lineWidth=1;g.strokeRect(3,3,size-6,size-6);}
- if(kind==='metal'){for(let i=0;i<25;i++){let x=i*size/25;let grad=g.createLinearGradient(x,0,x+size/25,0);grad.addColorStop(0,'rgba(0,0,0,.28)');grad.addColorStop(.35,'rgba(255,255,255,.15)');grad.addColorStop(.65,'rgba(255,255,255,.04)');grad.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=grad;g.fillRect(x,0,size/25,size);}for(let i=0;i<90;i++){g.fillStyle='rgba(86,42,19,.14)';g.fillRect(random()*size,random()*size,random()*2+1,random()*25+1);}}
- if(kind==='fabric'){g.strokeStyle='rgba(240,240,240,.10)';g.lineWidth=.6;for(let i=0;i<size;i+=4){g.beginPath();g.moveTo(i,0);g.lineTo(i,size);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(size,i);g.stroke();}}
- return c;}
- function material(base,amount,kind,{rough=.85,metal=0,repeat=1,bump=.018,color=0xffffff}={}){const c=grain(base,amount,kind),gray=canvas();const g=gray.getContext('2d');g.drawImage(c,0,0);const im=g.getImageData(0,0,size,size);for(let i=0;i<im.data.length;i+=4){let a=(im.data[i]+im.data[i+1]+im.data[i+2])/3;im.data[i]=im.data[i+1]=im.data[i+2]=a;}g.putImageData(im,0,0);return new T.MeshStandardMaterial({color,map:texture(c,true,repeat,repeat),bumpMap:texture(gray,false,repeat,repeat),bumpScale:bump,roughness:rough,metalness:metal});}
- const floor=material([118,122,126],28,'floor',{repeat:10,rough:.93,bump:.03});
- const concrete=material([132,137,139],34,'concrete',{rough:.96,bump:.024});
- const metal=material([83,101,109],22,'metal',{rough:.65,metal:.38,bump:.025});
- const orange=material([151,90,54],32,'metal',{rough:.74,metal:.26,bump:.025});
- const cloth=material([68,77,76],22,'fabric',{rough:1,bump:.012});
- const vest=material([106,98,76],25,'fabric',{rough:.98,bump:.015});
- return {floor,concrete,metal,orange,cloth,vest};
+ // Discrete RGBA tones without heavy surface shaders.
+ const gradient=new T.DataTexture(new Uint8Array([105,105,105,255,185,185,185,255,255,255,255,255]),3,1,T.RGBAFormat);
+ gradient.minFilter=gradient.magFilter=T.NearestFilter;gradient.generateMipmaps=false;gradient.needsUpdate=true;
+ const toon=color=>new T.MeshToonMaterial({color,gradientMap:gradient});
+ const floor=toon(0x768ca0),concrete=toon(0x98a9b5),metal=toon(0x346d89),orange=toon(0xd07f49),cloth=toon(0x536d78),vest=toon(0x947f61);
+ // Lightweight hand-painted roof tile, one repeatable color texture.
+ const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#c8c8c8';g.fillRect(0,0,128,128);g.strokeStyle='#a5a5a5';g.lineWidth=2;g.strokeRect(0,0,128,128);g.fillStyle='#d3d3d3';g.fillRect(3,3,122,2);g.fillRect(3,3,2,122);const r=rng(14);for(let i=0;i<8;i++){g.fillStyle='rgba(70,80,95,.055)';g.fillRect(r()*118,r()*118,4+r()*14,2+r()*5);}
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(10,10);tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());floor.map=tex;
+ return {floor,concrete,metal,orange,cloth,vest,toon};
 }
 export function sky(T,scene,renderer){
  const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),r=rng(92),grad=g.createLinearGradient(0,0,0,512);
- grad.addColorStop(0,'#101d37');grad.addColorStop(.32,'#243b58');grad.addColorStop(.49,'#647786');grad.addColorStop(.56,'#384653');grad.addColorStop(1,'#141b25');g.fillStyle=grad;g.fillRect(0,0,1024,512);
- for(let i=0;i<650;i++){let x=r()*1024,y=r()*210;g.fillStyle='rgba(200,218,237,'+(r()*.4)+')';g.fillRect(x,y,r()>.97?2:1,1);}
- for(let i=0;i<44;i++){let x=r()*1024,y=95+r()*150,w=45+r()*140;g.save();g.translate(x,y);g.scale(1,.17);const d=g.createRadialGradient(0,0,0,0,0,w);d.addColorStop(0,'rgba(152,165,182,.10)');d.addColorStop(1,'rgba(152,165,182,0)');g.fillStyle=d;g.fillRect(-w,-w,w*2,w*2);g.restore();}
+ grad.addColorStop(0,'#172a51');grad.addColorStop(.24,'#354c7e');grad.addColorStop(.40,'#7784ac');grad.addColorStop(.49,'#c894a1');grad.addColorStop(.54,'#576d8a');grad.addColorStop(1,'#202d45');g.fillStyle=grad;g.fillRect(0,0,1024,512);
+ for(let i=0;i<160;i++){g.fillStyle='rgba(246,236,215,'+(r()*.55)+')';g.fillRect(r()*1024,r()*160,1+r(),1);}
+ for(let i=0;i<12;i++){let x=r()*1024,y=95+r()*132,w=35+r()*90;g.fillStyle='rgba(213,189,213,.14)';g.beginPath();g.ellipse(x,y,w,4+r()*7,0,0,Math.PI*2);g.fill();}
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.mapping=T.EquirectangularReflectionMapping;scene.background=tex;
+ // Keep the environment reflection for the realistic viewmodel only; toon surfaces ignore it.
  const pmrem=new T.PMREMGenerator(renderer);const env=pmrem.fromEquirectangular(tex);scene.environment=env.texture;pmrem.dispose();scene.userData.skyCleanup=()=>{tex.dispose();env.dispose();};
 }
 export function batchBoxes(T,scene){
@@ -37,7 +30,7 @@ export function batchBoxes(T,scene){
  a.forEach((o,i)=>{const p=o.geometry.parameters;tmp.position.copy(o.position);tmp.quaternion.copy(o.quaternion);tmp.scale.set(p.width*o.scale.x,p.height*o.scale.y,p.depth*o.scale.z);tmp.updateMatrix();mesh.setMatrixAt(i,tmp.matrix);scene.remove(o);o.geometry.dispose();});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);}
 }
 export function soldier(T,scene,mats){
- const root=new T.Group();scene.add(root);const mat=(c,r=.85,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const root=new T.Group();scene.add(root);const mat=(c)=>mats.toon(c);
  const fabric=mats.cloth,vest=mats.vest,rubber=mat(0x22292c),web=mat(0x343b37),skin=mat(0xa18570),helmet=mat(0x525b52,.68),glass=mat(0x242b2c,.3,.25),steel=mat(0x393e40,.55,.3);
  function shape(geo,m,x,y,z,parent=root){let o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
  const box=(x,y,z,w,h,d,m,p=root)=>shape(new T.BoxGeometry(w,h,d),m,x,y,z,p);
